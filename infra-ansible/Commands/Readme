@@ -1,0 +1,1 @@
+ansible-playbook -i inventory/bootstrap.yml playbooks/bootstrap.yml --ask-vault-pass

@@ -1,0 +1,9 @@
+---
+- name: Provisionera Docker, Portainer, Vaultwarden och NetBox
+  hosts: docker_hosts
+  become: true
+  roles:
+    - docker
+    - portainer
+    - vaultwarden
+    - netbox

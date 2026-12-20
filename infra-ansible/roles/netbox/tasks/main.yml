@@ -1,0 +1,74 @@
+---
+- name: Klona netbox-docker
+  ansible.builtin.git:
+    repo: https://github.com/netbox-community/netbox-docker.git
+    dest: "{{ base_stack_dir }}/netbox"
+    version: "{{ netbox_version_branch }}"
+    force: false
+
+- name: Skapa env-katalog för NetBox
+  ansible.builtin.file:
+    path: "{{ base_stack_dir }}/netbox/env"
+    state: directory
+    mode: "0750"
+
+- name: Skriv miljöfiler för NetBox, PostgreSQL och Redis
+  ansible.builtin.copy:
+    dest: "{{ base_stack_dir }}/netbox/env/{{ item.name }}"
+    mode: "0600"
+    content: "{{ item.content }}"
+  no_log: true
+  loop:
+    - name: postgres.env
+      content: |
+        POSTGRES_DB=netbox
+        POSTGRES_USER=netbox
+        POSTGRES_PASSWORD={{ vault_netbox_db_password }}
+    - name: redis.env
+      content: |
+        REDIS_PASSWORD={{ vault_netbox_redis_password }}
+    - name: redis-cache.env
+      content: |
+        REDIS_CACHE_PASSWORD={{ vault_netbox_redis_cache_password }}
+    - name: netbox.env
+      content: |
+        DB_HOST=postgres
+        DB_NAME=netbox
+        DB_USER=netbox
+        DB_PASSWORD={{ vault_netbox_db_password }}
+        REDIS_HOST=redis
+        REDIS_DATABASE=0
+        REDIS_PASSWORD={{ vault_netbox_redis_password }}
+        REDIS_CACHE_HOST=redis-cache
+        REDIS_CACHE_DATABASE=1
+        REDIS_CACHE_PASSWORD={{ vault_netbox_redis_cache_password }}
+        SECRET_KEY={{ vault_netbox_secret_key }}
+        ALLOWED_HOSTS={{ netbox_domain }} localhost 127.0.0.1
+
+- name: Skapa docker-compose.override.yml för NetBox
+  ansible.builtin.copy:
+    dest: "{{ base_stack_dir }}/netbox/docker-compose.override.yml"
+    mode: "0600"
+    content: |
+      services:
+        netbox:
+          container_name: netbox
+          environment:
+            SKIP_SUPERUSER: "false"
+            SUPERUSER_NAME: "admin"
+            SUPERUSER_EMAIL: "admin@{{ base_domain }}"
+            SUPERUSER_PASSWORD: "{{ vault_netbox_admin_password }}"
+            SUPERUSER_API_TOKEN: "{{ vault_netbox_api_token }}"
+          networks:
+            - default
+            - proxy
+
+      networks:
+        proxy:
+          external: true
+  no_log: true
+
+- name: Starta NetBox-stacken
+  community.docker.docker_compose_v2:
+    project_src: "{{ base_stack_dir }}/netbox"
+    state: present

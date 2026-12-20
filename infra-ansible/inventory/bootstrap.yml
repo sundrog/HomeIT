@@ -1,0 +1,8 @@
+# inventory/bootstrap.yml
+all:
+  children:
+    docker_hosts:
+      hosts:
+        debian-control:
+          ansible_connection: local
+          ansible_python_interpreter: /home/din_anvandare/.venvs/ansible/bin/python

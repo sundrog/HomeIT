@@ -1,0 +1,9 @@
+# group_vars/all/vault.yml (krypterad med ansible-vault)
+vault_netbox_db_password: "BYT_TILL_STARKT_DB_LOSENORD"
+vault_netbox_redis_password: "BYT_TILL_STARKT_REDIS_LOSENORD"
+vault_netbox_redis_cache_password: "BYT_TILL_STARKT_CACHE_LOSENORD"
+vault_netbox_secret_key: "BYT_TILL_MINST_50_TECKEN_SLUMPSTRANG"
+vault_netbox_admin_password: "BYT_TILL_NETBOX_ADMIN_LOSENORD"
+vault_netbox_api_token: "BYT_TILL_40_TECKEN_HEX_TOKEN"
+# Valfritt: Argon2id-hash för Vaultwardens /admin-sida (lämna tom för att hålla /admin avstängd)
+vault_vaultwarden_admin_token: ""

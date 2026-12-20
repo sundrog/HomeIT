@@ -1,0 +1,48 @@
+---
+- name: Skapa katalog för Vaultwarden
+  ansible.builtin.file:
+    path: "{{ base_stack_dir }}/vaultwarden/data"
+    state: directory
+    mode: "0750"
+
+- name: Skapa .env för Vaultwarden
+  ansible.builtin.copy:
+    dest: "{{ base_stack_dir }}/vaultwarden/.env"
+    mode: "0600"
+    content: |
+      DOMAIN=https://{{ vaultwarden_domain }}
+      SIGNUPS_ALLOWED=true
+      {% if vault_vaultwarden_admin_token | length > 0 %}
+      VAULTWARDEN_ADMIN_TOKEN='{{ vault_vaultwarden_admin_token }}'
+      {% endif %}
+  no_log: true
+
+- name: Skapa Compose-fil för Vaultwarden
+  ansible.builtin.copy:
+    dest: "{{ base_stack_dir }}/vaultwarden/compose.yml"
+    mode: "0644"
+    content: |
+      services:
+        vaultwarden:
+          image: vaultwarden/server:latest
+          container_name: vaultwarden
+          restart: unless-stopped
+          env_file:
+            - .env
+          {% if vault_vaultwarden_admin_token | length > 0 %}
+          environment:
+            ADMIN_TOKEN: "${VAULTWARDEN_ADMIN_TOKEN}"
+          {% endif %}
+          volumes:
+            - ./data:/data
+          networks:
+            - proxy
+
+      networks:
+        proxy:
+          external: true
+
+- name: Starta Vaultwarden
+  community.docker.docker_compose_v2:
+    project_src: "{{ base_stack_dir }}/vaultwarden"
+    state: present

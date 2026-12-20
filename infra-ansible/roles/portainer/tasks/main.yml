@@ -1,0 +1,73 @@
+---
+- name: Skapa kataloger för Portainer och Caddy
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ base_stack_dir }}/portainer"
+    - "{{ base_stack_dir }}/caddy"
+
+- name: Skapa Caddyfile för lokala tjänster
+  ansible.builtin.copy:
+    dest: "{{ base_stack_dir }}/caddy/Caddyfile"
+    mode: "0644"
+    content: |
+      {{ portainer_domain }} {
+        tls internal
+        reverse_proxy portainer:9000
+      }
+
+      {{ vaultwarden_domain }} {
+        tls internal
+        reverse_proxy vaultwarden:80
+      }
+
+      {{ netbox_domain }} {
+        tls internal
+        reverse_proxy netbox:8080
+      }
+
+- name: Skapa Compose-fil för Portainer och Caddy
+  ansible.builtin.copy:
+    dest: "{{ base_stack_dir }}/portainer/compose.yml"
+    mode: "0644"
+    content: |
+      services:
+        portainer:
+          image: portainer/portainer-ce:lts
+          container_name: portainer
+          restart: unless-stopped
+          volumes:
+            - /var/run/docker.sock:/var/run/docker.sock
+            - portainer_data:/data
+          networks:
+            - proxy
+
+        caddy:
+          image: caddy:2
+          container_name: caddy
+          restart: unless-stopped
+          ports:
+            - "80:80"
+            - "443:443"
+          volumes:
+            - {{ base_stack_dir }}/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+            - caddy_data:/data
+            - caddy_config:/config
+          networks:
+            - proxy
+
+      volumes:
+        portainer_data:
+        caddy_data:
+        caddy_config:
+
+      networks:
+        proxy:
+          external: true
+
+- name: Starta Portainer och Caddy
+  community.docker.docker_compose_v2:
+    project_src: "{{ base_stack_dir }}/portainer"
+    state: present

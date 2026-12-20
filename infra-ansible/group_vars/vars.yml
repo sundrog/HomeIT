@@ -1,0 +1,9 @@
+# group_vars/all/vars.yml
+base_stack_dir: /opt/stacks
+base_domain: lab.local
+
+portainer_domain: "portainer.{{ base_domain }}"
+vaultwarden_domain: "vault.{{ base_domain }}"
+netbox_domain: "netbox.{{ base_domain }}"
+
+netbox_version_branch: release
