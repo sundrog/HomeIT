@@ -1,0 +1,19 @@
+# Hemligheter och lösenordsfiler
+*.vault_pass
+.vault_pass*
+vault_password*
+*.pem
+*.key
+id_ed25519*
+
+# Ansible- och Python-skräp
+*.retry
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ansible/
+
+# VS Code-inställningar per maskin
+.vscode/
+
